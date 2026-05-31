@@ -173,9 +173,9 @@ TUNABLE(double LMP_MARGIN_IMPROVING_FACTOR = 0.8708760931060716);
 TUNABLE(double LMP_MARGIN_IMPROVING_POWER = 1.859717391204355);
 
 TUNABLE(int LMR_OFFSET_QUIET = 736);
-TUNABLE(int LMR_MULT_QUIET   = 482);
+TUNABLE(int LMR_MULT_QUIET = 482);
 TUNABLE(int LMR_OFFSET_NOISY = -119);
-TUNABLE(int LMR_MULT_NOISY   = 431);
+TUNABLE(int LMR_MULT_NOISY = 431);
 
 TUNABLE(double NODE_TIME_MULTIPLIER = 2.4051728309835916);
 TUNABLE(double NODE_TIME_ADDITION = 0.4668439260776529);
@@ -191,7 +191,9 @@ TUNABLE(int mvv[] = {124, 319, 341, 482, 1163, 0});
 int lmr[2][MAX_PLY + 1][256];
 int lmp_margin[2][256];
 
-TUNABLE(double bestmove_scale[5] = {2.3812808137782557, 1.3624648049411983, 1.0956192815806722, 0.8938533977945867, 0.7205011820100148});
+TUNABLE(double bestmove_scale[5] = {2.3812808137782557, 1.3624648049411983,
+                                    1.0956192815806722, 0.8938533977945867,
+                                    0.7205011820100148});
 
 uint64_t nodes_spent_table[4096] = {0};
 
@@ -205,16 +207,16 @@ void init_reductions(void) {
         continue;
       }
       lmr[0][depth][move] =
-        LMR_OFFSET_NOISY + log(depth) * log(move) * LMR_MULT_NOISY;
+          LMR_OFFSET_NOISY + log(depth) * log(move) * LMR_MULT_NOISY;
       lmr[1][depth][move] =
-        LMR_OFFSET_QUIET + log(depth) * log(move) * LMR_MULT_QUIET;
+          LMR_OFFSET_QUIET + log(depth) * log(move) * LMR_MULT_QUIET;
     }
-    lmp_margin[0][depth] = LMP_MARGIN_WORSENING_BASE +
-                       LMP_MARGIN_WORSENING_FACTOR *
-                           pow(depth, LMP_MARGIN_WORSENING_POWER);
-    lmp_margin[1][depth] = LMP_MARGIN_IMPROVING_BASE +
-                       LMP_MARGIN_IMPROVING_FACTOR *
-                           pow(depth, LMP_MARGIN_IMPROVING_POWER);
+    lmp_margin[0][depth] =
+        LMP_MARGIN_WORSENING_BASE +
+        LMP_MARGIN_WORSENING_FACTOR * pow(depth, LMP_MARGIN_WORSENING_POWER);
+    lmp_margin[1][depth] =
+        LMP_MARGIN_IMPROVING_BASE +
+        LMP_MARGIN_IMPROVING_FACTOR * pow(depth, LMP_MARGIN_IMPROVING_POWER);
   }
 }
 
@@ -225,7 +227,8 @@ void scale_time(thread_t *thread, uint8_t best_move_stability,
   const double node_scaling_factor =
       MAX(NODE_TIME_MULTIPLIER * not_bm_nodes_fraction + NODE_TIME_ADDITION,
           NODE_TIME_MIN);
-  const double eval = EVAL_TIME_ADDITION - eval_stability * EVAL_TIME_MULTIPLIER;
+  const double eval =
+      EVAL_TIME_ADDITION - eval_stability * EVAL_TIME_MULTIPLIER;
   limits.soft_limit =
       MIN(thread->starttime + limits.base_soft *
                                   bestmove_scale[best_move_stability] * eval *
@@ -317,8 +320,9 @@ static inline move_t pick_next_best_move(moves *move_list, uint16_t *index) {
 
 // Scores noisy moves and splits them into good/bad lists based on SEE
 static inline void score_noisy(thread_t *thread, searchstack_t *ss,
-                               const unscored_moves *noisy_list, moves *good_noisy,
-                               moves *bad_noisy, uint16_t tt_move) {
+                               const unscored_moves *noisy_list,
+                               moves *good_noisy, moves *bad_noisy,
+                               uint16_t tt_move) {
   position_t *pos = &thread->positions[thread->ply];
   for (uint32_t i = 0; i < noisy_list->count; i++) {
     move_t entry;
@@ -340,8 +344,8 @@ static inline void score_noisy(thread_t *thread, searchstack_t *ss,
 
     entry.score = mvv[target_piece % 6] * MO_MVV_MULT;
     entry.score +=
-        thread->capture_history[pos->mailbox[source]][target_piece]
-                               [target][source_threatened][target_threatened] *
+        thread->capture_history[pos->mailbox[source]][target_piece][target]
+                               [source_threatened][target_threatened] *
         MO_CAPT_HIST_MULT;
     entry.score /= 1024;
 
@@ -356,7 +360,7 @@ static inline void score_noisy(thread_t *thread, searchstack_t *ss,
 
 // Scores quiet moves in place
 static inline void score_quiet(thread_t *thread, searchstack_t *ss,
-                               const unscored_moves* quiet_in,
+                               const unscored_moves *quiet_in,
                                moves *quiet_list, uint16_t tt_move) {
   position_t *pos = &thread->positions[thread->ply];
   quiet_list->count = quiet_in->count;
@@ -417,8 +421,7 @@ typedef struct {
 
 static inline void init_picker(picker_t *picker, thread_t *thread,
                                searchstack_t *ss, uint16_t tt_move,
-                               uint8_t generate_all,
-                               check_info_t *check_info) {
+                               uint8_t generate_all, check_info_t *check_info) {
   picker->stage = STAGE_TABLE;
   picker->good_noisy.count = 0;
   picker->bad_noisy.count = 0;
@@ -473,7 +476,8 @@ static inline uint16_t select_next(picker_t *picker) {
     } else {
       unscored_moves tmp;
       generate_quiets(pos, &tmp, 0);
-      score_quiet(picker->thread, picker->ss, &tmp, &picker->quiets, picker->tt_move);
+      score_quiet(picker->thread, picker->ss, &tmp, &picker->quiets,
+                  picker->tt_move);
       picker->stage = STAGE_QUIET;
     }
     /* fallthrough */
@@ -659,7 +663,8 @@ static inline int16_t quiescence(thread_t *thread, searchstack_t *ss,
 
     ss->move = move;
     ss->piece = pos->mailbox[get_move_source(move)];
-    ss->continuation_history = thread->continuation_history[ss->piece][get_history_target(move)];
+    ss->continuation_history =
+        thread->continuation_history[ss->piece][get_history_target(move)];
 
     thread->nodes++;
 
@@ -688,8 +693,7 @@ static inline int16_t quiescence(thread_t *thread, searchstack_t *ss,
         // beta cutoff
         if (score < beta) {
           alpha = score;
-        }
-        else {
+        } else {
           const int capt_bonus = CAPTURE_HISTORY_QS_BONUS;
           const int capt_malus = -CAPTURE_HISTORY_QS_MALUS;
           for (uint32_t i = 0; i < capture_list->count; ++i) {
@@ -714,8 +718,8 @@ static inline int16_t quiescence(thread_t *thread, searchstack_t *ss,
       return -MATE_VALUE + ply;
   }
 
-  const uint8_t hash_flag = best_score >= beta ? HASH_FLAG_LOWER_BOUND
-                                             : HASH_FLAG_UPPER_BOUND;
+  const uint8_t hash_flag =
+      best_score >= beta ? HASH_FLAG_LOWER_BOUND : HASH_FLAG_UPPER_BOUND;
 
   write_hash_entry(tt_entry, pos, ply, best_score, raw_static_eval, 0,
                    best_move, hash_flag, tt_was_pv);
@@ -810,9 +814,7 @@ static inline int16_t negamax(thread_t *thread, searchstack_t *ss,
   // we can return early from search
   if (!ss->excluded_move && !pv_node && tt_depth >= depth &&
       can_use_score(alpha, beta, tt_score, tt_flag)) {
-    if (tt_move != 0 &&
-        is_quiet(tt_move) &&
-        tt_score >= beta) {
+    if (tt_move != 0 && is_quiet(tt_move) && tt_score >= beta) {
       int16_t bonus =
           MIN(QUIET_HISTORY_MAX_TT,
               (QUIET_HISTORY_TT_FACTOR * depth - QUIET_HISTORY_TT_BASE));
@@ -855,7 +857,8 @@ static inline int16_t negamax(thread_t *thread, searchstack_t *ss,
 
   const uint8_t potential_singularity =
       depth >= SE_DEPTH && tt_depth >= depth - SE_DEPTH_REDUCTION &&
-      tt_flag != HASH_FLAG_UPPER_BOUND && tt_score != NO_SCORE && !is_loss(tt_score);
+      tt_flag != HASH_FLAG_UPPER_BOUND && tt_score != NO_SCORE &&
+      !is_loss(tt_score);
 
   if ((ss - 2)->static_eval != NO_SCORE && !in_check) {
     improvement = ss->static_eval - (ss - 2)->static_eval;
@@ -874,11 +877,13 @@ static inline int16_t negamax(thread_t *thread, searchstack_t *ss,
     return 0;
   }
 
-  if (!root_node && !in_check && !ss->excluded_move && (ss - 1)->eval != NO_SCORE) {
+  if (!root_node && !in_check && !ss->excluded_move &&
+      (ss - 1)->eval != NO_SCORE) {
     if (is_quiet((ss - 1)->move) && depth < 6) {
       int value = -(ss->static_eval + (ss - 1)->static_eval);
       int bonus = clamp(value, -65, 200);
-      update_quiet_history(thread, ss - 1, pos->side ^ 1, (ss - 1)->move, bonus);
+      update_quiet_history(thread, ss - 1, pos->side ^ 1, (ss - 1)->move,
+                           bonus);
     }
 
     if ((ss - 1)->reduction >= HINDSIGH_REDUCTION_ADD && !opponent_worsening) {
@@ -1034,7 +1039,8 @@ static inline int16_t negamax(thread_t *thread, searchstack_t *ss,
 
       ss->move = move;
       ss->piece = pos->mailbox[get_move_source(move)];
-      ss->continuation_history = thread->continuation_history[ss->piece][get_history_target(move)];
+      ss->continuation_history =
+          thread->continuation_history[ss->piece][get_history_target(move)];
 
       thread->nodes++;
 
@@ -1082,8 +1088,7 @@ static inline int16_t negamax(thread_t *thread, searchstack_t *ss,
   // A rather simple idea that if our TT move is accurate we run a reduced
   // search to see if we can beat this score. If not we extend the TT move
   // search
-  if (!root_node && !ss->excluded_move && tt_move &&
-      potential_singularity) {
+  if (!root_node && !ss->excluded_move && tt_move && potential_singularity) {
     const int s_beta = tt_score - (SE_BETA_BASE + SE_BETA_MULTIPLIER *
                                                       (ss->tt_pv && !pv_node)) *
                                       depth / SE_BETA_DIVISOR;
@@ -1100,8 +1105,10 @@ static inline int16_t negamax(thread_t *thread, searchstack_t *ss,
     // No move beat tt score so we extend the search
     if (s_score < s_beta) {
       const int16_t double_margin =
-          SE_DOUBLE_MARGIN + SE_PV_DOUBLE_MARGIN * pv_node - SE_DOUBLE_CORR_MARGIN * abs(correction) / 1024;
-      const int16_t triple_margin = SE_TRIPLE_MARGIN - SE_TRIPLE_CORR_MARGIN * abs(correction) / 1024;
+          SE_DOUBLE_MARGIN + SE_PV_DOUBLE_MARGIN * pv_node -
+          SE_DOUBLE_CORR_MARGIN * abs(correction) / 1024;
+      const int16_t triple_margin =
+          SE_TRIPLE_MARGIN - SE_TRIPLE_CORR_MARGIN * abs(correction) / 1024;
       extensions++;
       extensions += s_score < s_beta - double_margin;
       extensions += s_score < s_beta - triple_margin;
@@ -1144,7 +1151,8 @@ static inline int16_t negamax(thread_t *thread, searchstack_t *ss,
   while ((move = select_next(&picker)) != 0) {
     if (root_node && limits.search_moves_set) {
       uint32_t i = 0;
-      while (i < limits.search_moves.count && limits.search_moves.entry[i] != move)
+      while (i < limits.search_moves.count &&
+             limits.search_moves.entry[i] != move)
         ++i;
       if (i == limits.search_moves.count)
         continue;
@@ -1162,46 +1170,44 @@ static inline int16_t negamax(thread_t *thread, searchstack_t *ss,
     moves_seen++;
 
     uint8_t target_square = get_move_enpassant(move) == 0
-                              ? get_move_target(move)
-                          : pos->side ? get_move_target(move) - 8
-                                      : get_move_target(move) + 8;
-    
-    const int16_t quiet_history = thread->quiet_history[pos->side][get_move_source(move)]
-                                   [get_history_target(move)][is_square_threatened(
-                                       ss, get_move_source(move))]
-                                   [is_square_threatened(
-                                       ss, get_history_target(move))];
+                                ? get_move_target(move)
+                            : pos->side ? get_move_target(move) - 8
+                                        : get_move_target(move) + 8;
+
+    const int16_t quiet_history =
+        thread
+            ->quiet_history[pos->side][get_move_source(move)]
+                           [get_history_target(move)]
+                           [is_square_threatened(ss, get_move_source(move))]
+                           [is_square_threatened(ss, get_history_target(move))];
     const int16_t conthist_1ply = get_conthist_score(thread, ss, move, 1);
     const int16_t conthist_2ply = get_conthist_score(thread, ss, move, 2);
-    const int16_t capture_history = thread->capture_history
-                          [pos->mailbox[get_move_source(move)]]
-                          [pos->mailbox[target_square]]
-                          [target_square]
-                          [is_square_threatened(ss, get_move_source(move))]
-                          [is_square_threatened(ss, target_square)];
+    const int16_t capture_history =
+        thread->capture_history[pos->mailbox[get_move_source(move)]]
+                               [pos->mailbox[target_square]][target_square]
+                               [is_square_threatened(ss, get_move_source(move))]
+                               [is_square_threatened(ss, target_square)];
     const int16_t mvv_value = mvv[pos->mailbox[target_square] % 6];
 
-    ss->history_score =
-        quiet
-            ? quiet_history *
-                      SEARCH_QUIET_HIST_MULT +
-                  conthist_1ply *
-                      SEARCH_CONT1_HIST_MULT +
-                  conthist_2ply *
-                      SEARCH_CONT2_HIST_MULT
-            : capture_history *
-                      SEARCH_CAPT_HIST_MULT +
-                  mvv_value *
-                      SEARCH_MVV_MULT;
+    ss->history_score = quiet ? quiet_history * SEARCH_QUIET_HIST_MULT +
+                                    conthist_1ply * SEARCH_CONT1_HIST_MULT +
+                                    conthist_2ply * SEARCH_CONT2_HIST_MULT
+                              : capture_history * SEARCH_CAPT_HIST_MULT +
+                                    mvv_value * SEARCH_MVV_MULT;
     ss->history_score /= 1024;
 
     int reduction = lmr[quiet][depth][MIN(255, moves_seen)];
 
     if (!root_node && !is_loss(best_score)) {
-      const int lmp_treshold = lmp_margin[improving || ss->static_eval >= beta + LMP_BETA_MARGIN][initial_depth];
+      const int lmp_treshold =
+          lmp_margin[improving || ss->static_eval >= beta + LMP_BETA_MARGIN]
+                    [initial_depth];
 
       // Late Move Pruning
-      if (!pv_node && quiet && moves_seen >= lmp_treshold + ss->history_score / LMP_HISTORY_DIVISOR && !only_pawns(pos)) {
+      if (!pv_node && quiet &&
+          moves_seen >=
+              lmp_treshold + ss->history_score / LMP_HISTORY_DIVISOR &&
+          !only_pawns(pos)) {
         picker.skip_quiets = 1;
       }
 
@@ -1216,16 +1222,20 @@ static inline int16_t negamax(thread_t *thread, searchstack_t *ss,
         continue;
       }
 
-      int noisy_futility_margin = ss->static_eval + BNFP_MARGIN * depth + ss->history_score / BNFP_DIVISOR;
+      int noisy_futility_margin = ss->static_eval + BNFP_MARGIN * depth +
+                                  ss->history_score / BNFP_DIVISOR;
       if (!in_check && depth < 10 && picker.stage == STAGE_BAD_NOISY &&
-          noisy_futility_margin <= alpha && !is_direct_check(pos, &check_info, move)) {
+          noisy_futility_margin <= alpha &&
+          !is_direct_check(pos, &check_info, move)) {
         break;
       }
 
       int see_treshold;
       if (!get_move_capture(move)) {
-        see_treshold =
-            ((SEE_QUIET_QUAD * depth * depth - SEE_QUIET_LINEAR * depth + SEE_QUIET_CONST) >> 8) - ss->history_score / SEE_QUIET_HISTORY_DIVISOR;
+        see_treshold = ((SEE_QUIET_QUAD * depth * depth -
+                         SEE_QUIET_LINEAR * depth + SEE_QUIET_CONST) >>
+                        8) -
+                       ss->history_score / SEE_QUIET_HISTORY_DIVISOR;
       } else {
         see_treshold = -SEE_CAPTURE * depth * depth -
                        ss->history_score / SEE_NOISY_HISTORY_DIVISOR;
@@ -1256,7 +1266,8 @@ static inline int16_t negamax(thread_t *thread, searchstack_t *ss,
 
     ss->move = move;
     ss->piece = pos->mailbox[get_move_source(move)];
-    ss->continuation_history = thread->continuation_history[ss->piece][get_history_target(move)];
+    ss->continuation_history =
+        thread->continuation_history[ss->piece][get_history_target(move)];
 
     // increment nodes count
     thread->nodes++;
@@ -1279,9 +1290,14 @@ static inline int16_t negamax(thread_t *thread, searchstack_t *ss,
       int R = reduction;
       R += !pv_node * LMR_PV_NODE;
       if (quiet) {
-        R -= (quiet_history * LMR_HISTORY_QUIET + conthist_1ply * LMR_HISTORY_QUIET + conthist_2ply * LMR_HISTORY_QUIET) / 1024;
+        R -= (quiet_history * LMR_HISTORY_QUIET +
+              conthist_1ply * LMR_HISTORY_QUIET +
+              conthist_2ply * LMR_HISTORY_QUIET) /
+             1024;
       } else {
-        R -= (capture_history * LMR_HISTORY_NOISY + mvv_value * LMR_HISTORY_NOISY) / 1024;
+        R -= (capture_history * LMR_HISTORY_NOISY +
+              mvv_value * LMR_HISTORY_NOISY) /
+             1024;
       }
       R += cutnode * LMR_CUTNODE;
       R -= (tt_depth >= depth) * LMR_TT_DEPTH;
@@ -1297,8 +1313,7 @@ static inline int16_t negamax(thread_t *thread, searchstack_t *ss,
       ss->reduction = R;
 
       R = R / 1024;
-      int reduced_depth =
-          MAX(1, MIN(new_depth - R, new_depth + 1)) + pv_node;
+      int reduced_depth = MAX(1, MIN(new_depth - R, new_depth + 1)) + pv_node;
 
       score = -negamax(thread, ss + 1, -alpha - 1, -alpha, reduced_depth, 1,
                        NON_PV);
@@ -1354,12 +1369,14 @@ static inline int16_t negamax(thread_t *thread, searchstack_t *ss,
           // on quiet moves
           if (is_quiet(best_move)) {
             const int history_depth = depth + (!in_check && ss->eval <= score);
-            const int cont_bonus = MIN(CONT_HISTORY_BASE_BONUS +
-                                     CONT_HISTORY_FACTOR_BONUS * history_depth,
-                                 CONT_HISTORY_BONUS_MAX);
-            const int cont_malus = -MIN(CONT_HISTORY_BASE_MALUS +
-                                      CONT_HISTORY_FACTOR_MALUS * history_depth,
-                                  CONT_HISTORY_MALUS_MAX);
+            const int cont_bonus =
+                MIN(CONT_HISTORY_BASE_BONUS +
+                        CONT_HISTORY_FACTOR_BONUS * history_depth,
+                    CONT_HISTORY_BONUS_MAX);
+            const int cont_malus =
+                -MIN(CONT_HISTORY_BASE_MALUS +
+                         CONT_HISTORY_FACTOR_MALUS * history_depth,
+                     CONT_HISTORY_MALUS_MAX);
 
             const int quiet_bonus =
                 MIN(QUIET_HISTORY_BASE_BONUS +
@@ -1370,19 +1387,22 @@ static inline int16_t negamax(thread_t *thread, searchstack_t *ss,
                          QUIET_HISTORY_FACTOR_MALUS * history_depth,
                      QUIET_HISTORY_MALUS_MAX);
 
-            const int pawn_bonus = MIN(PAWN_HISTORY_BASE_BONUS +
-                                     PAWN_HISTORY_FACTOR_BONUS * history_depth,
-                                 PAWN_HISTORY_BONUS_MAX);
-            const int pawn_malus = -MIN(PAWN_HISTORY_BASE_MALUS +
-                                      PAWN_HISTORY_FACTOR_MALUS * history_depth,
-                                  PAWN_HISTORY_MALUS_MAX);
+            const int pawn_bonus =
+                MIN(PAWN_HISTORY_BASE_BONUS +
+                        PAWN_HISTORY_FACTOR_BONUS * history_depth,
+                    PAWN_HISTORY_BONUS_MAX);
+            const int pawn_malus =
+                -MIN(PAWN_HISTORY_BASE_MALUS +
+                         PAWN_HISTORY_FACTOR_MALUS * history_depth,
+                     PAWN_HISTORY_MALUS_MAX);
             for (uint32_t i = 0; i < quiet_list->count; ++i) {
               const uint16_t move = quiet_list->entry[i];
               if (move == best_move) {
                 update_continuation_histories(thread, ss, best_move,
                                               cont_bonus);
                 update_pawn_history(thread, best_move, pawn_bonus);
-                update_quiet_history(thread, ss, pos->side, best_move, quiet_bonus);
+                update_quiet_history(thread, ss, pos->side, best_move,
+                                     quiet_bonus);
               } else {
                 update_continuation_histories(thread, ss, move, cont_malus);
                 update_pawn_history(thread, move, pawn_malus);
@@ -1392,11 +1412,11 @@ static inline int16_t negamax(thread_t *thread, searchstack_t *ss,
           }
 
           const int capt_bonus = MIN(CAPTURE_HISTORY_BASE_BONUS +
-                                   CAPTURE_HISTORY_FACTOR_BONUS * depth,
-                               CAPTURE_HISTORY_BONUS_MAX);
+                                         CAPTURE_HISTORY_FACTOR_BONUS * depth,
+                                     CAPTURE_HISTORY_BONUS_MAX);
           const int capt_malus = -MIN(CAPTURE_HISTORY_BASE_MALUS +
-                                    CAPTURE_HISTORY_FACTOR_MALUS * depth,
-                                CAPTURE_HISTORY_MALUS_MAX);
+                                          CAPTURE_HISTORY_FACTOR_MALUS * depth,
+                                      CAPTURE_HISTORY_MALUS_MAX);
           for (uint32_t i = 0; i < capture_list->count; ++i) {
             if (capture_list->entry[i] == best_move) {
               update_capture_history(thread, ss, best_move, capt_bonus);
@@ -1449,14 +1469,14 @@ static inline int16_t negamax(thread_t *thread, searchstack_t *ss,
   return best_score;
 }
 
-static void print_thinking(thread_t *thread, int16_t score,
+static void print_thinking(thread_t *threads, uint16_t thread_id, int16_t score,
                            uint8_t current_depth) {
-
-  const uint64_t nodes = total_nodes(thread, thread_count);
-  const uint64_t time = get_time_ms() - thread->starttime;
+  const uint64_t nodes = total_nodes(threads, thread_count);
+  const uint64_t time = get_time_ms() - threads[0].starttime;
   const uint64_t nps = (nodes / fmax(time, 1)) * 1000;
 
-  printf("info depth %d seldepth %d score ", current_depth, thread->seldepth);
+  printf("info depth %d seldepth %d score ", current_depth,
+         threads[thread_id].seldepth);
 
   if (score > -MATE_VALUE && score < -MATE_SCORE) {
     printf("mate %d ", -(MATE_VALUE - abs(score) + 1) / 2);
@@ -1466,12 +1486,13 @@ static void print_thinking(thread_t *thread, int16_t score,
     if (disable_norm) {
       printf("cp %d ", score);
     } else {
-      position_t *pos = &thread->positions[thread->ply];
-      const uint16_t material = 1 * popcount(pos->bitboards[p] | pos->bitboards[P]) +
-                                3 * popcount(pos->bitboards[n] | pos->bitboards[N]) + 
-                                3 * popcount(pos->bitboards[b] | pos->bitboards[B]) + 
-                                5 * popcount(pos->bitboards[r] | pos->bitboards[R]) + 
-                                9 * popcount(pos->bitboards[q] | pos->bitboards[Q]);
+      position_t *pos = &threads[thread_id].positions[threads[thread_id].ply];
+      const uint16_t material =
+          1 * popcount(pos->bitboards[p] | pos->bitboards[P]) +
+          3 * popcount(pos->bitboards[n] | pos->bitboards[N]) +
+          3 * popcount(pos->bitboards[b] | pos->bitboards[B]) +
+          5 * popcount(pos->bitboards[r] | pos->bitboards[R]) +
+          9 * popcount(pos->bitboards[q] | pos->bitboards[Q]);
       const int16_t norm_score = wdl_normalize_score(score, material);
       printf("cp %d ", norm_score);
     }
@@ -1483,9 +1504,9 @@ static void print_thinking(thread_t *thread, int16_t score,
   printf("pv ");
 
   // loop over the moves within a PV line
-  for (int count = 0; count < thread->pv.pv_length[0]; count++) {
+  for (int count = 0; count < threads[thread_id].pv.pv_length[0]; count++) {
     // print PV move
-    print_move(thread->pv.pv_table[0][count]);
+    print_move(threads[thread_id].pv.pv_table[0][count]);
     printf(" ");
   }
 
@@ -1562,8 +1583,9 @@ void *iterative_deepening(void *thread_void) {
       // find best move within a given position
       // negamax reads root position from thread->positions[0] via
       // thread->ply==0
-      thread->score = negamax(thread, ss + 7, alpha, beta,
-                              MAX(thread->depth - fail_high_count, 1), 0, PV_NODE);
+      thread->score =
+          negamax(thread, ss + 7, alpha, beta,
+                  MAX(thread->depth - fail_high_count, 1), 0, PV_NODE);
 
       // We hit an aspiration window cut-off before time ran out and we jumped
       // to another depth with wider search which we didnt finish
@@ -1633,7 +1655,7 @@ void *iterative_deepening(void *thread_void) {
       // if PV is available
       if (thread->pv.pv_length[0]) {
         // print search info
-        print_thinking(thread, thread->score, thread->depth);
+        print_thinking(thread, 0, thread->score, thread->depth);
       }
     }
 
@@ -1642,6 +1664,59 @@ void *iterative_deepening(void *thread_void) {
     }
   }
   return NULL;
+}
+
+int select_thread(thread_t *threads) {
+  if (thread_count == 1) {
+    return 0;
+  }
+
+  int min_score = INT_MAX;
+  int first_valid_thread = -1;
+
+  // Find minimal score and first valid thread
+  for (int i = 0; i < thread_count; i++) {
+    const thread_t *thread = &threads[i];
+    if (thread->completed_depth == 0 || thread->pv.pv_table[0][0] == 0) {
+      continue;
+    }
+    if (first_valid_thread == -1) {
+      first_valid_thread = i;
+    }
+    if (thread->score < min_score) {
+      min_score = thread->score;
+    }
+  }
+
+  if (first_valid_thread == -1)
+    return 0;
+
+  int best_thread = first_valid_thread;
+  int64_t best_votes = -1;
+
+  // Cast votes and elect based on votes the best thread
+  for (int i = 0; i < thread_count; i++) {
+    const thread_t *thread = &threads[i];
+    if (thread->completed_depth == 0 || thread->pv.pv_table[0][0] == 0) {
+      continue;
+    }
+    uint16_t move = thread->pv.pv_table[0][0];
+    int64_t move_votes = 0;
+    for (int j = 0; j < thread_count; j++) {
+      const thread_t *other = &threads[j];
+      if (other->completed_depth == 0 || other->pv.pv_table[0][0] != move) {
+        continue;
+      }
+      move_votes +=
+          (int64_t)(other->score - min_score + 20) * other->completed_depth;
+    }
+    if (move_votes > best_votes) {
+      best_thread = i;
+      best_votes = move_votes;
+    }
+  }
+
+  return best_thread;
 }
 
 // search position for the best move
@@ -1691,14 +1766,22 @@ void search_position(position_t *pos, thread_t *threads) {
     pthread_join(pthreads[i], NULL);
   }
 
-  if (threads[0].pv.pv_length[0] > 0 && (minimal || threads[0].completed_depth == 0)) {
-    print_thinking(&threads[0], threads[0].score, MAX(1, threads[0].depth - 1));
+  int best_thread = 0;
+
+  if (thread_count > 1) {
+    best_thread = select_thread(threads);
+  }
+
+  if (threads[best_thread].pv.pv_length[0] > 0 &&
+      (best_thread != 0 || minimal || threads[0].completed_depth == 0)) {
+    print_thinking(threads, best_thread, threads[best_thread].score,
+                   MAX(1, threads[best_thread].completed_depth));
   }
 
   // print best move
   printf("bestmove ");
-  if (threads->pv.pv_table[0][0]) {
-    print_move(threads->pv.pv_table[0][0]);
+  if (threads[best_thread].pv.pv_table[0][0]) {
+    print_move(threads[best_thread].pv.pv_table[0][0]);
   } else {
     printf("(none)");
   }
