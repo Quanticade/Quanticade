@@ -1346,9 +1346,9 @@ static inline int16_t negamax(thread_t *thread, searchstack_t *ss,
         // fail-hard beta cutoff
         if (score >= beta) {
           bound = HASH_FLAG_LOWER_BOUND;
+          const int history_depth = depth + (!in_check && ss->eval <= score);
           // on quiet moves
           if (is_quiet(best_move)) {
-            const int history_depth = depth + (!in_check && ss->eval <= score);
             const int cont_bonus = MIN(CONT_HISTORY_BASE_BONUS +
                                      CONT_HISTORY_FACTOR_BONUS * history_depth,
                                  CONT_HISTORY_BONUS_MAX);
@@ -1387,10 +1387,10 @@ static inline int16_t negamax(thread_t *thread, searchstack_t *ss,
           }
 
           const int capt_bonus = MIN(CAPTURE_HISTORY_BASE_BONUS +
-                                   CAPTURE_HISTORY_FACTOR_BONUS * depth,
+                                   CAPTURE_HISTORY_FACTOR_BONUS * history_depth,
                                CAPTURE_HISTORY_BONUS_MAX);
           const int capt_malus = -MIN(CAPTURE_HISTORY_BASE_MALUS +
-                                    CAPTURE_HISTORY_FACTOR_MALUS * depth,
+                                    CAPTURE_HISTORY_FACTOR_MALUS * history_depth,
                                 CAPTURE_HISTORY_MALUS_MAX);
           for (uint32_t i = 0; i < capture_list->count; ++i) {
             if (capture_list->entry[i] == best_move) {
