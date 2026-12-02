@@ -928,11 +928,6 @@ static inline int16_t negamax(thread_t *thread, searchstack_t *ss,
     // reset enpassant capture square
     null_pos->enpassant = no_sq;
 
-    // update pins on the pre-null-move position (same pieces, just need pin
-    // info for the null move evaluation)
-    update_slider_pins(pos, white);
-    update_slider_pins(pos, black);
-
     // switch the side, literally giving opponent an extra move to make
     null_pos->side ^= 1;
 
