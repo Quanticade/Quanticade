@@ -142,6 +142,7 @@ typedef struct searchinfo {
   uint8_t ply;
   uint64_t repetition_table[2000];
   uint32_t repetition_index;
+  uint32_t root_repetition_index;
   uint32_t nmp_min_ply;
   PV_t pv;
   uint16_t index;

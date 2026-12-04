@@ -250,13 +250,23 @@ uint8_t check_time(thread_t *thread) {
 static inline uint8_t is_repetition(thread_t *thread) {
   position_t *pos = &thread->positions[thread->ply];
   uint32_t end = thread->repetition_index;
+  const uint32_t root_position_index = thread->root_repetition_index + 1;
+  uint32_t prior_occurances = 0;
   // loop over repetition indices range
-  for (uint32_t offs = 1; offs <= MIN(end, (uint32_t)pos->fifty); offs++)
-    // if we found the hash key same with a current
-    if (thread->repetition_table[end - offs] == pos->hash_keys.hash_key)
-      // we found a repetition
-      return 1;
+  for (uint32_t offs = 1; offs <= MIN(end, (uint32_t)pos->fifty); offs++) {
+    const uint32_t index = end - offs;
+    if (thread->repetition_table[index] != pos->hash_keys.hash_key) {
+      continue;
+    }
 
+    if (index > root_position_index) {
+      return 1;
+    }
+
+    if (++prior_occurances == 2) {
+      return 1;
+    }
+  }
   // if no repetition found
   return 0;
 }
@@ -1641,6 +1651,7 @@ void search_position(position_t *pos, thread_t *threads) {
   increment_tt_age();
 
   pthread_t pthreads[thread_count];
+  const uint32_t root_repetition_index = threads[0].root_repetition_index;
   for (int i = 0; i < thread_count; ++i) {
     threads[i].nodes = 0;
     threads[i].stopped = 0;
@@ -1650,6 +1661,7 @@ void search_position(position_t *pos, thread_t *threads) {
     threads[i].quit = 0;
     threads[i].nmp_min_ply = 0;
     threads[i].completed_depth = 0;
+    threads[i].root_repetition_index = root_repetition_index;
     memset(&threads[i].pv, 0, sizeof(threads[i].pv));
     if (limits.search_moves_set)
       threads[i].pv.pv_table[0][0] = limits.search_moves.entry[0];
