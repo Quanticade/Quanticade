@@ -1234,8 +1234,14 @@ static inline int16_t negamax(thread_t *thread, searchstack_t *ss,
       see_treshold = MIN(see_treshold, 0);
 
       // SEE PVS Pruning
-      if (depth <= SEE_DEPTH && !SEE(pos, move, see_treshold))
+      if (depth <= SEE_DEPTH && !SEE(pos, move, see_treshold)) {
+        const int quiet_malus =
+                -MIN(QUIET_HISTORY_BASE_MALUS +
+                         250 * depth,
+                     768);
+        update_quiet_history(thread, ss, pos->side, move, quiet_malus);
         continue;
+      }
     }
 
     // Copy current position to the next ply slot and advance.
