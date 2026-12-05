@@ -1235,11 +1235,13 @@ static inline int16_t negamax(thread_t *thread, searchstack_t *ss,
 
       // SEE PVS Pruning
       if (depth <= SEE_DEPTH && !SEE(pos, move, see_treshold)) {
-        const int quiet_malus =
-                -MIN(QUIET_HISTORY_BASE_MALUS +
-                         250 * depth,
-                     768);
-        update_quiet_history(thread, ss, pos->side, move, quiet_malus);
+        if (quiet) {
+          const int quiet_malus =
+                  -MIN(QUIET_HISTORY_BASE_MALUS +
+                           250 * depth,
+                       768);
+          update_quiet_history(thread, ss, pos->side, move, quiet_malus);
+        }
         continue;
       }
     }
