@@ -382,6 +382,7 @@ static inline void score_quiet(thread_t *thread, searchstack_t *ss,
         get_conthist_score(thread, ss, move, 1) * MO_CONT1_HIST_MULT +
         get_conthist_score(thread, ss, move, 2) * MO_CONT2_HIST_MULT +
         get_conthist_score(thread, ss, move, 4) * MO_CONT4_HIST_MULT +
+        get_conthist_score(thread, ss, move, 6) * 896 +
         thread->pawn_history[pos->hash_keys.pawn_key % 2048]
                             [pos->mailbox[source]][target] *
             MO_PAWN_HIST_MULT;
