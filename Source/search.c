@@ -1314,8 +1314,19 @@ static inline int16_t negamax(thread_t *thread, searchstack_t *ss,
           score = -negamax(thread, ss + 1, -alpha - 1, -alpha, new_depth,
                            !cutnode, NON_PV);
         }
-        // Post LMR update of conthist
-        update_continuation_histories(thread, ss, move, 1300);
+        if (quiet) {
+          // Post LMR update of conthist
+          const int cont_bonus = MIN(CONT_HISTORY_BASE_BONUS +
+                                      CONT_HISTORY_FACTOR_BONUS * depth,
+                                  CONT_HISTORY_BONUS_MAX);
+          const int cont_malus = -MIN(CONT_HISTORY_BASE_MALUS +
+                                        CONT_HISTORY_FACTOR_MALUS * new_depth,
+                                    CONT_HISTORY_MALUS_MAX);
+          const int bonus = score <= alpha ? cont_malus
+                          : score >= beta  ? cont_bonus
+                                          : 0;
+          update_continuation_histories(thread, ss, move, bonus);
+        }
       }
       // Full Depth Search
     } else if (!pv_node || moves_seen > 1) {
