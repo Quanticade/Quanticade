@@ -1274,28 +1274,27 @@ static inline int16_t negamax(thread_t *thread, searchstack_t *ss,
 
     int16_t score = NO_SCORE;
 
+    int R = reduction;
+    R += !pv_node * LMR_PV_NODE;
+    if (quiet) {
+      R -= (quiet_history * LMR_HISTORY_QUIET + conthist_1ply * LMR_HISTORY_QUIET + conthist_2ply * LMR_HISTORY_QUIET) / 1024;
+    } else {
+      R -= (capture_history * LMR_HISTORY_NOISY + mvv_value * LMR_HISTORY_NOISY) / 1024;
+    }
+    R += cutnode * LMR_CUTNODE;
+    R -= (tt_depth >= depth) * LMR_TT_DEPTH;
+    R -= ss->tt_pv * LMR_TT_PV;
+    R += (ss->tt_pv && tt_hit && tt_score <= alpha) * LMR_TT_SCORE;
+    R -= (ss->tt_pv && cutnode) * LMR_TT_PV_CUTNODE;
+    R -= !!next_pos->checkers * LMR_IN_CHECK; // check on the new position
+    R += (ss->cutoff_cnt > 3) * LMR_CUTOFF_CNT;
+    R -= improving * LMR_IMPROVING;
+    R += (bound == HASH_FLAG_EXACT) * LMR_HASH_FLAG_EXACT;
+    R -= LMR_CORRECTION * abs(correction) / 1024;
+
     // LMR
     if (depth >= 2 && moves_seen > 1 + root_node) {
-      int R = reduction;
-      R += !pv_node * LMR_PV_NODE;
-      if (quiet) {
-        R -= (quiet_history * LMR_HISTORY_QUIET + conthist_1ply * LMR_HISTORY_QUIET + conthist_2ply * LMR_HISTORY_QUIET) / 1024;
-      } else {
-        R -= (capture_history * LMR_HISTORY_NOISY + mvv_value * LMR_HISTORY_NOISY) / 1024;
-      }
-      R += cutnode * LMR_CUTNODE;
-      R -= (tt_depth >= depth) * LMR_TT_DEPTH;
-      R -= ss->tt_pv * LMR_TT_PV;
-      R += (ss->tt_pv && tt_hit && tt_score <= alpha) * LMR_TT_SCORE;
-      R -= (ss->tt_pv && cutnode) * LMR_TT_PV_CUTNODE;
-      R -= !!next_pos->checkers * LMR_IN_CHECK; // check on the new position
-      R += (ss->cutoff_cnt > 3) * LMR_CUTOFF_CNT;
-      R -= improving * LMR_IMPROVING;
-      R += (bound == HASH_FLAG_EXACT) * LMR_HASH_FLAG_EXACT;
-      R -= LMR_CORRECTION * abs(correction) / 1024;
-
       ss->reduction = R;
-
       R = R / 1024;
       int reduced_depth =
           MAX(1, MIN(new_depth - R, new_depth + 1)) + pv_node;
@@ -1317,7 +1316,8 @@ static inline int16_t negamax(thread_t *thread, searchstack_t *ss,
       }
       // Full Depth Search
     } else if (!pv_node || moves_seen > 1) {
-      score = -negamax(thread, ss + 1, -alpha - 1, -alpha, new_depth, !cutnode,
+      const uint8_t reduced = MIN(MAX(new_depth - (R > 2048), new_depth), 1);
+      score = -negamax(thread, ss + 1, -alpha - 1, -alpha, reduced, !cutnode,
                        NON_PV);
     }
 
