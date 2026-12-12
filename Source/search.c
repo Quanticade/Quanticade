@@ -987,6 +987,10 @@ static inline int16_t negamax(thread_t *thread, searchstack_t *ss,
         return verification_score;
       }
     }
+
+    if (score >= beta - 60 && depth >= 2) {
+      depth--;
+    }
   }
 
   const int16_t probcut_beta = beta + PROBCUT_MARGIN;
