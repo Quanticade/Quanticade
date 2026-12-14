@@ -389,7 +389,7 @@ static inline void score_quiet(thread_t *thread, searchstack_t *ss,
     entry->score /= 1024;
 
     if (is_direct_check(pos, check_info, move) && SEE(pos, move, -170)) {
-      entry->score += 10000;
+      entry->score += 2048;
     }
   }
 }
