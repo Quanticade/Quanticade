@@ -184,6 +184,13 @@ TUNABLE(double NODE_TIME_MIN = 0.55344713929795);
 TUNABLE(double EVAL_TIME_ADDITION = 1.1957827234197818);
 TUNABLE(double EVAL_TIME_MULTIPLIER = 0.0606536324287245);
 
+
+TUNABLE(double FALLING_EVAL_BASE = 1.0);
+TUNABLE(double FALLING_EVAL_PREV_MOVE = 0.01);
+TUNABLE(double FALLING_EVAL_ITERATION = 0.005);
+TUNABLE(double FALLING_EVAL_MIN = 0.8);
+TUNABLE(double FALLING_EVAL_MAX = 1.4);
+
 TUNABLE(int SEEPieceValues[] = {58, 315, 341, 637, 1617, 0, 0});
 
 TUNABLE(int mvv[] = {124, 319, 341, 482, 1163, 0});
@@ -194,6 +201,8 @@ int lmp_margin[2][256];
 TUNABLE(double bestmove_scale[5] = {2.3812808137782557, 1.3624648049411983, 1.0956192815806722, 0.8938533977945867, 0.7205011820100148});
 
 uint64_t nodes_spent_table[4096] = {0};
+
+int16_t prev_move_score = NO_SCORE;
 
 // Initializes the late move reduction array
 void init_reductions(void) {
@@ -218,8 +227,26 @@ void init_reductions(void) {
   }
 }
 
+static double falling_eval_factor(int16_t score, int16_t prev_score,
+                                  int16_t old_iter_score) {
+  if (is_decisive(score))
+    return 1.0;
+
+  double factor = FALLING_EVAL_BASE;
+
+  if (prev_score != NO_SCORE && !is_decisive(prev_score)) {
+    factor += FALLING_EVAL_PREV_MOVE * (prev_score - score);
+  }
+
+  if (old_iter_score != NO_SCORE && !is_decisive(old_iter_score)) {
+    factor += FALLING_EVAL_ITERATION * (old_iter_score - score);
+  }
+
+  return fmin(fmax(factor, FALLING_EVAL_MIN), FALLING_EVAL_MAX);
+}
+
 void scale_time(thread_t *thread, uint8_t best_move_stability,
-                uint8_t eval_stability, uint16_t move) {
+                uint8_t eval_stability, uint16_t move, double falling_eval) {
   const double not_bm_nodes_fraction =
       1 - (double)nodes_spent_table[move >> 4] / (double)thread->nodes;
   const double node_scaling_factor =
@@ -229,7 +256,7 @@ void scale_time(thread_t *thread, uint8_t best_move_stability,
   limits.soft_limit =
       MIN(thread->starttime + limits.base_soft *
                                   bestmove_scale[best_move_stability] * eval *
-                                  node_scaling_factor,
+                                  node_scaling_factor * falling_eval,
           limits.max_time + thread->starttime);
 }
 
@@ -1502,6 +1529,10 @@ void *iterative_deepening(void *thread_void) {
   uint8_t best_move_stability = 0;
   uint8_t eval_stability = 0;
 
+  int16_t iter_scores[4] = {prev_move_score, prev_move_score, prev_move_score,
+                            prev_move_score};
+  uint8_t iter_index = 0;
+
   // iterative deepening
   for (thread->depth = 1; thread->depth <= limits.depth; thread->depth++) {
     // if time is up
@@ -1619,8 +1650,13 @@ void *iterative_deepening(void *thread_void) {
 
       if (limits.timeset && thread->depth > 7) {
         scale_time(thread, best_move_stability, eval_stability,
-                   thread->pv.pv_table[0][0]);
+                   thread->pv.pv_table[0][0],
+                   falling_eval_factor(thread->score, prev_move_score,
+                                       iter_scores[iter_index]));
       }
+
+      iter_scores[iter_index] = thread->score;
+      iter_index = (iter_index + 1) & 3;
     }
 
     if (thread->index == 0 &&
@@ -1690,6 +1726,9 @@ void search_position(position_t *pos, thread_t *threads) {
   for (int i = 1; i < thread_count; ++i) {
     pthread_join(pthreads[i], NULL);
   }
+
+  prev_move_score =
+      threads[0].completed_depth > 0 ? threads[0].score : NO_SCORE;
 
   if (threads[0].pv.pv_length[0] > 0 && (minimal || threads[0].completed_depth == 0)) {
     print_thinking(&threads[0], threads[0].score, MAX(1, threads[0].depth - 1));

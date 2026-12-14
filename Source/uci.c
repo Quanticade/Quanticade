@@ -584,6 +584,7 @@ static void handle_position(uci_ctx_t *ctx, char *args) {
 static void handle_ucinewgame(uci_ctx_t *ctx, char *args) {
   (void)args;
   clear_hash_table();
+  prev_move_score = NO_SCORE;
   for (int i = 0; i < *ctx->thread_count; ++i) {
     thread_t *t = &(*ctx->threads)[i];
     memset(t->quiet_history, 0, sizeof(t->quiet_history));

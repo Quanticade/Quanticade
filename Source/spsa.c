@@ -185,6 +185,11 @@ extern double NODE_TIME_ADDITION;
 extern double NODE_TIME_MIN;
 extern double EVAL_TIME_ADDITION;
 extern double EVAL_TIME_MULTIPLIER;
+extern double FALLING_EVAL_BASE;
+extern double FALLING_EVAL_PREV_MOVE;
+extern double FALLING_EVAL_ITERATION;
+extern double FALLING_EVAL_MIN;
+extern double FALLING_EVAL_MAX;
 
 extern int mvv[];
 extern int SEEPieceValues[];
@@ -445,6 +450,21 @@ void init_spsa_table(void) {
   add_double_spsa(STRINGIFY(EVAL_TIME_MULTIPLIER), &EVAL_TIME_MULTIPLIER, 0,
                   SPSA_MAX(EVAL_TIME_MULTIPLIER),
                   RATE_DOUBLE_TIME(EVAL_TIME_MULTIPLIER), NULL, 1);
+  add_double_spsa(STRINGIFY(FALLING_EVAL_BASE), &FALLING_EVAL_BASE, 0,
+                  SPSA_MAX(FALLING_EVAL_BASE),
+                  RATE_DOUBLE_TIME(FALLING_EVAL_BASE), NULL, 1);
+  add_double_spsa(STRINGIFY(FALLING_EVAL_PREV_MOVE), &FALLING_EVAL_PREV_MOVE, 0,
+                  SPSA_MAX(FALLING_EVAL_PREV_MOVE),
+                  0.001, NULL, 1);
+  add_double_spsa(STRINGIFY(FALLING_EVAL_ITERATION), &FALLING_EVAL_ITERATION, 0,
+                  SPSA_MAX(FALLING_EVAL_ITERATION),
+                  0.001, NULL, 1);
+  add_double_spsa(STRINGIFY(FALLING_EVAL_MIN), &FALLING_EVAL_MIN, 0,
+                  SPSA_MAX(FALLING_EVAL_MIN),
+                  RATE_DOUBLE_TIME(FALLING_EVAL_MIN), NULL, 1);
+  add_double_spsa(STRINGIFY(FALLING_EVAL_MAX), &FALLING_EVAL_MAX, 0,
+                  SPSA_MAX(FALLING_EVAL_MAX),
+                  RATE_DOUBLE_TIME(FALLING_EVAL_MAX), NULL, 1);
 
   add_double_spsa("BESTMOVE_SCALE0", &bestmove_scale[0], 0,
                   SPSA_MAX(bestmove_scale[0]),
