@@ -3,7 +3,7 @@
 
 #include "structs.h"
 
-#define version "Phoenix 4.0"
+#define version "Dev 5.0"
 
 #define MIN(A, B) ((A) < (B) ? (A) : (B))
 #define MAX(A, B) ((A) > (B) ? (A) : (B))
