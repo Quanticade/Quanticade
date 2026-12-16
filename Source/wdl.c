@@ -4,8 +4,8 @@
 #include "utils.h"
 
 static wdl_params_t wdl_params(uint16_t material) {
-    static const double kAs[4] = {-132.58138477, 304.95768740, -253.72271437, 314.07178702};
-    static const double kBs[4] = {-4.48934629, 55.82867674, -77.14738184, 78.69367103};
+    static const double kAs[4] = {-14.45178319, -27.85400129, 19.20879262, 294.50324583};
+    static const double kBs[4] = {60.57226963, -134.60850490, 106.93244393, 21.12569227};
 
     const double m = (double)clamp(material, (uint16_t)17, (uint16_t)78) / 58.0;
 
