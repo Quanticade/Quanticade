@@ -1323,6 +1323,9 @@ static inline int16_t negamax(thread_t *thread, searchstack_t *ss,
 
     // Principal Variation Search
     if (pv_node && (moves_seen == 1 || score > alpha)) {
+      if (new_depth <= 0 && tt_depth >= 2 && move == tt_move) {
+          new_depth = 1;
+      }
       score = -negamax(thread, ss + 1, -beta, -alpha, new_depth, 0, PV_NODE);
     }
 
