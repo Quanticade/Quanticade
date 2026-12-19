@@ -448,25 +448,33 @@ void time_control(position_t *pos, thread_t *threads, char *line) {
     if (limits.timeset) {
       bool movetime = !!strstr(line, "movetime");
 
+      const int64_t safety_overhead = MIN((int64_t)move_overhead, limits.time / 2);
+
       if (movetime) {
-        limits.max_time = MAX(1, limits.time);
+        limits.max_time = MAX(1, limits.time - safety_overhead);
         limits.hard_limit = threads->starttime + limits.max_time;
         limits.base_soft = 0x7fffffff;
         limits.soft_limit = threads->starttime + limits.base_soft;
       } else {
-        limits.time -= MIN(limits.time / 2, move_overhead);
-        const int64_t base_time =
-            (limits.movestogo > 0)
-                ? (int64_t)((double)limits.time / limits.movestogo + limits.inc)
-                : (int64_t)(limits.time * DEF_TIME_MULTIPLIER +
-                            limits.inc * DEF_INC_MULTIPLIER);
+        const bool cyclic_tc = limits.movestogo > 0;
+        const int moves_to_go = cyclic_tc ? MIN(limits.movestogo, 50) : 50;
+        const int64_t time_left =
+            MAX(1, limits.time + limits.inc * (moves_to_go - 1) -
+                       safety_overhead * (2 + moves_to_go));
 
-        limits.max_time =
-            MAX(1, limits.time * (movetime ? 1.0 : MAX_TIME_MULTIPLIER));
+        double opt_scale = 0.0;
+        if (cyclic_tc) {
+          opt_scale =
+              MIN(0.90 / moves_to_go, 0.88 * limits.time / (double)time_left);
+        } else {
+          opt_scale = MIN(0.025, 0.20 * limits.time / (double)time_left);
+        }
+
+        const int64_t opt_time = (int64_t)(opt_scale * time_left);
+
+        limits.max_time = MAX(1, (int64_t)(MAX_TIME_MULTIPLIER * limits.time) - safety_overhead);
         limits.hard_limit = threads->starttime + limits.max_time;
-        limits.base_soft =
-            movetime ? 0x7fffffff
-                     : MIN(base_time * SOFT_LIMIT_MULTIPLIER, limits.max_time);
+        limits.base_soft = MIN(opt_time, limits.max_time);
         limits.soft_limit = threads->starttime + limits.base_soft;
       }
     }
