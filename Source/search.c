@@ -818,6 +818,13 @@ static inline int16_t negamax(thread_t *thread, searchstack_t *ss,
               (QUIET_HISTORY_TT_FACTOR * depth - QUIET_HISTORY_TT_BASE));
       update_quiet_history(thread, ss, pos->side, tt_move, bonus);
     }
+    if (tt_move != 0 &&
+        (ss-1)->move != 0 &&
+        is_quiet((ss-1)->move) &&
+        tt_score >= beta &&
+        (ss-1)->move_count < 4) {
+        update_continuation_histories(thread, (ss-1), (ss-1)->move, -100);
+    }
     return tt_score;
   }
 
@@ -1159,7 +1166,7 @@ static inline int16_t negamax(thread_t *thread, searchstack_t *ss,
       continue;
     }
 
-    moves_seen++;
+    ss->move_count = ++moves_seen;
 
     uint8_t target_square = get_move_enpassant(move) == 0
                               ? get_move_target(move)
@@ -1521,6 +1528,7 @@ void *iterative_deepening(void *thread_void) {
       ss[i].eval = NO_SCORE;
       ss[i].history_score = 0;
       ss[i].move = 0;
+      ss[i].move_count = 0;
       ss[i].piece = NO_PIECE;
       ss[i].null_move = 0;
       ss[i].reduction = 0;

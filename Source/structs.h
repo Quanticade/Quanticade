@@ -200,6 +200,7 @@ typedef struct searchstack {
   int32_t cutoff_cnt;
   uint16_t excluded_move;
   uint16_t move;
+  uint16_t move_count;
   int16_t static_eval;
   int16_t eval;
   int16_t reduction;
