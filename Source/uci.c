@@ -467,7 +467,7 @@ void time_control(position_t *pos, thread_t *threads, char *line) {
           opt_scale =
               MIN(0.90 / moves_to_go, 0.88 * limits.time / (double)time_left);
         } else {
-          opt_scale = MIN(0.025, 0.20 * limits.time / (double)time_left);
+          opt_scale = MIN(0.0575, 0.4193 * limits.time / (double)time_left);
         }
 
         const int64_t opt_time = (int64_t)(opt_scale * time_left);
