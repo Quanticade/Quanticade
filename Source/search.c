@@ -864,7 +864,7 @@ static inline int16_t negamax(thread_t *thread, searchstack_t *ss,
     opponent_worsening = ss->static_eval + (ss - 1)->static_eval > 1;
   }
 
-  const uint8_t improving = improvement > 0;
+  uint8_t improving = improvement > 0;
 
   (ss + 2)->cutoff_cnt = 0;
 
@@ -1068,6 +1068,8 @@ static inline int16_t negamax(thread_t *thread, searchstack_t *ss,
       }
     }
   }
+
+  improving |= ss->static_eval >= beta;
 
   // Internal Iterative Reductions
   if (!root_node && !all_node && !ss->excluded_move && depth >= IIR_DEPTH &&
