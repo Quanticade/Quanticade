@@ -1306,7 +1306,7 @@ static inline int16_t negamax(thread_t *thread, searchstack_t *ss,
 
       if (score > alpha && R != 0) {
         if (!root_node) {
-          new_depth += (score > best_score + LMR_DEEPER_MARGIN);
+          new_depth += (reduced_depth < new_depth && score > best_score + LMR_DEEPER_MARGIN);
           new_depth -= (score < best_score + LMR_SHALLOWER_MARGIN);
         }
 
