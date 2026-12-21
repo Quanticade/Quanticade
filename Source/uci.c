@@ -836,6 +836,24 @@ void uci_loop(position_t *pos, int argc, char *argv[]) {
              &seed, book, &n_of_char_read);
       genfens(pos, threads, seed, n_of_fens, book);
       return;
+    } else if (strcmp("scale", argv[1]) == 0) {
+      extern int EVAL_SCALE;
+      double abs_total = 0;
+      int count = 0;
+      for (int i = 0; i < 50; ++i) {
+        snprintf(input, sizeof(input), "position fen %s", bench_positions[i]);
+        parse_position(pos, threads, input);
+        if (pos->checkers)
+          continue;
+        init_accumulator(pos, &threads->accumulator[0]);
+        abs_total += abs(nnue_evaluate(threads, pos, &threads->accumulator[0]));
+        count++;
+      }
+      printf("Absolute mean: %.4f\n", abs_total / count);
+      if (argc > 2)
+        printf("int EVAL_SCALE = %.0f;\n",
+               EVAL_SCALE * atof(argv[2]) * count / abs_total);
+      return;
     }
   }
 
