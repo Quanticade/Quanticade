@@ -1537,7 +1537,7 @@ void *iterative_deepening(void *thread_void) {
     uint8_t fail_high_count = 0;
 
     if (thread->depth >= ASP_DEPTH) {
-      window += thread->score * thread->score / ASP_WINDOW_DIVISER;
+      window += average_score * average_score / ASP_WINDOW_DIVISER;
 
       alpha = MAX(-INF, thread->score - window);
       beta = MIN(INF, thread->score + window);
@@ -1591,12 +1591,13 @@ void *iterative_deepening(void *thread_void) {
           ++fail_high_count;
         }
       } else {
-        average_score = average_score == NO_SCORE
-                            ? thread->score
-                            : (average_score + thread->score) / 2;
         break;
       }
     }
+
+    average_score = average_score == NO_SCORE
+                            ? thread->score
+                            : (average_score + thread->score) / 2;
 
     if (!thread->stopped) {
       thread->completed_depth = thread->depth;
