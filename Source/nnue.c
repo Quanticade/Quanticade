@@ -14,7 +14,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-int EVAL_SCALE = 308;
+int EVAL_SCALE = 287;
 
 const nnue_t *nnue;
 
