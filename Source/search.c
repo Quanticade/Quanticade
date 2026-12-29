@@ -1653,7 +1653,7 @@ void search_position(position_t *pos, thread_t *threads) {
   increment_tt_age();
 
   pthread_t pthreads[thread_count];
-  const uint32_t root_repetition_index = threads[0].root_repetition_index;
+  const uint32_t root_repetition_index = threads[0].repetition_index;
   for (int i = 0; i < thread_count; ++i) {
     threads[i].nodes = 0;
     threads[i].stopped = 0;
